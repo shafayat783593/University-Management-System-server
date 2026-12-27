@@ -38,13 +38,27 @@ import { DirectoryRoutes } from "./app/module/directory/directory.route.js";
 
 const app: Application = express();
 
-app.use(
-	cors({
-		origin: config.frontend_url,
-		credentials: true,
-	}),
-);
+const allowedOrigins = [
+    "http://localhost:3000",
+    "https://northfield-university-system.vercel.app",
+];
 
+app.use(
+    cors({
+        origin: (origin, callback) => {
+            // Allow requests without an origin (Postman, server-to-server)
+            if (!origin || allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+
+            return callback(new Error(`CORS blocked for origin: ${origin}`));
+        },
+        credentials: true,
+        methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allowedHeaders: ["Content-Type", "Authorization"],
+        optionsSuccessStatus: 204,
+    }),
+);
 // Enable URL-encoded form data parsing
 app.use(express.urlencoded({ extended: true }));
 
@@ -61,18 +75,18 @@ app.get("/", async (req: Request, res: Response) => {
 });
 
 
-app.get("/test/bkash-token", async (req: Request, res: Response, next: NextFunction) => {
-	try {
-		const grantIdToken = await bkashClient.getGrantToken();
-		res.status(httpStatus.OK).json({
-			success: true,
-			message: "bKash grant token retrieved",
-			data: { grantIdToken },
-		});
-	} catch (error) {
-		next(error);
-	}
-});
+// app.get("/test/bkash-token", async (req: Request, res: Response, next: NextFunction) => {
+// 	try {
+// 		const grantIdToken = await bkashClient.getGrantToken();
+// 		res.status(httpStatus.OK).json({
+// 			success: true,
+// 			message: "bKash grant token retrieved",
+// 			data: { grantIdToken },
+// 		});
+// 	} catch (error) {
+// 		next(error);
+// 	}
+// });
 
 app.use("/api/v1/auth", AuthRoutes);
 app.use("/api/v1/instructors", InstructorRoutes);
