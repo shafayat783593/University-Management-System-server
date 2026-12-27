@@ -34,6 +34,7 @@ import { PublicRoutes } from "./app/module/public/public.route.js";
 import { AdmissionRoutes } from "./app/module/admission/admission.route.js";
 import { RoutineRoutes } from "./app/module/routine/routine.route.js";
 import { DashboardRoutes } from "./app/module/dashboard/dashboard.route.js";
+import { DirectoryRoutes } from "./app/module/directory/directory.route.js";
 
 const app: Application = express();
 
@@ -94,6 +95,7 @@ app.use("/api/v1/public", PublicRoutes);
 app.use("/api/v1/admission-applications", AdmissionRoutes);
 app.use("/api/v1/routines", RoutineRoutes);
 app.use("/api/v1/dashboard", DashboardRoutes);
+app.use("/api/v1/directory", DirectoryRoutes);
 
 app.use(notFound);
 app.use(globalErrorHandler);

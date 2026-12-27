@@ -417,7 +417,11 @@ const getInstructorDashboard = async (userId: string): Promise<IInstructorDashbo
 	if (!semester) return empty;
 
 	const sections = await prisma.section.findMany({
-		where: { instructorId: instructor.id, semesterId: semester.id },
+		// co-instructors teach the section too, so they see it here as well
+		where: {
+			semesterId: semester.id,
+			OR: [{ instructorId: instructor.id }, { coInstructors: { some: { instructorId: instructor.id } } }],
+		},
 		include: {
 			course: true,
 			_count: { select: { attendanceSessions: true, exams: true } },
