@@ -106,6 +106,14 @@ const getAllSections = async (query:IQuary) => {
 	}
 
 	
+	if (query.departmentId) {
+		andConditions.push({
+			course: {
+				departmentId: query.departmentId as string,
+			},
+		});
+	}
+
 	if (query.courseId) {
 		andConditions.push({
 			courseId: query.courseId,
@@ -224,6 +232,15 @@ const getAllSections = async (query:IQuary) => {
 	};
 };
 
+/** Department of a student. A student without a profile matches no section. */
+const getStudentDepartmentId = async (userId: string) => {
+	const student = await prisma.studentProfile.findUnique({
+		where: { userId },
+		select: { departmentId: true },
+	});
+	return student?.departmentId ?? "no-department";
+};
+
 const getSectionById = async (id: string) => {
 	const section = await prisma.section.findUnique({
 		where: { id },
@@ -307,6 +324,7 @@ export const SectionService = {
 	createSection,
 	getAllSections,
 	getSectionById,
+	getStudentDepartmentId,
 	updateSection,
 	deleteSection,
 };

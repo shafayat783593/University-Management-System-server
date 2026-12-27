@@ -60,6 +60,7 @@ const createEnrollment = async (
 ) => {
 	const student = await prisma.studentProfile.findUnique({
 		where: { userId },
+		include: { department: { select: { name: true } } },
 	});
 	if (!student) {
 		throw new AppError(
@@ -82,6 +83,14 @@ const createEnrollment = async (
 	});
 	if (!section) {
 		throw new AppError(httpStatus.NOT_FOUND, "Section not found");
+	}
+
+	// A student is admitted to one department and can only take its courses.
+	if (section.course.departmentId !== student.departmentId) {
+		throw new AppError(
+			httpStatus.FORBIDDEN,
+			`This course belongs to another department. You can only enroll in ${student.department.name} courses.`,
+		);
 	}
 
 	if (section.semester.status !== SemesterStatus.OPEN) {

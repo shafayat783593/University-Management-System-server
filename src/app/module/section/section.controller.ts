@@ -3,6 +3,7 @@ import { catchAsync } from "../../utils/catchAsync.js";
 import { SectionService } from "./section.service.js";
 import { sendResponse } from "../../utils/sendResponse.js";
 import { Request, Response } from "express";
+import { Role } from "../../../generated/prisma/enums.js";
 
 
 const createSection = catchAsync(async (req:Request, res:Response) => {
@@ -16,7 +17,12 @@ const createSection = catchAsync(async (req:Request, res:Response) => {
 });
 
 const getAllSections = catchAsync(async (req:Request, res:Response) => {
-	const quary = req.query;
+	const quary = { ...req.query };
+
+	// For a student the department comes from their profile, never from the URL.
+	if (req.user?.role === Role.STUDENT) {
+		quary.departmentId = await SectionService.getStudentDepartmentId(req.user.userId);
+	}
 
 	const {data,meta} = await SectionService.getAllSections(quary);
 	sendResponse(res, {

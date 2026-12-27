@@ -1,3 +1,7 @@
+import {
+	InstructorApplicationStatus,
+	SemesterStatus,
+} from "../../../generated/prisma/enums.js";
 import httpStatus from "http-status";
 import {
 	ICreateDepartmentPayload,
@@ -125,13 +129,15 @@ const getDepartmentById = async (id: string) => {
 				},
 			},
 			courses: true,
+			// This route is public: list the fields one by one so resume links,
+			// review notes and user ids are never sent.
 			instructors: {
-				include: {
-					user: {
-						select: {
-							name: true,
-						},
-					},
+				where: { verificationStatus: InstructorApplicationStatus.APPROVED },
+				select: {
+					id: true,
+					qualification: true,
+					verificationStatus: true,
+					user: { select: { name: true } },
 				},
 			},
 		},
@@ -139,7 +145,39 @@ const getDepartmentById = async (id: string) => {
 	if (!department) {
 		throw new AppError(httpStatus.NOT_FOUND, "Department not found");
 	}
-	return department;
+
+	const currentSemester = await prisma.semester.findFirst({
+		where: { status: SemesterStatus.OPEN },
+		orderBy: { year: "desc" },
+		select: { id: true, name: true, enrollmentStart: true, enrollmentEnd: true },
+	});
+
+	const sections = currentSemester
+		? await prisma.section.findMany({
+				where: {
+					semesterId: currentSemester.id,
+					course: { departmentId: id },
+				},
+				orderBy: { course: { code: "asc" } },
+				select: {
+					id: true,
+					capacity: true,
+					enrolledCount: true,
+					schedule: true,
+					course: { select: { code: true, title: true } },
+					instructor: { select: { user: { select: { name: true } } } },
+				},
+			})
+		: [];
+
+	return {
+		...department,
+		currentSemester,
+		sections: sections.map(({ instructor, ...section }) => ({
+			...section,
+			instructorName: instructor.user.name,
+		})),
+	};
 };
 
 const updateDepartment = async (
