@@ -75,19 +75,6 @@ app.get("/", async (req: Request, res: Response) => {
 });
 
 
-// app.get("/test/bkash-token", async (req: Request, res: Response, next: NextFunction) => {
-// 	try {
-// 		const grantIdToken = await bkashClient.getGrantToken();
-// 		res.status(httpStatus.OK).json({
-// 			success: true,
-// 			message: "bKash grant token retrieved",
-// 			data: { grantIdToken },
-// 		});
-// 	} catch (error) {
-// 		next(error);
-// 	}
-// });
-
 app.use("/api/v1/auth", AuthRoutes);
 app.use("/api/v1/instructors", InstructorRoutes);
 app.use("/api/v1/departments", DepartmentRoutes);

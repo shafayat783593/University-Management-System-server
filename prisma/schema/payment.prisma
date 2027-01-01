@@ -1,19 +1,12 @@
-// =====================================================================
-// Billing: policies -> invoices -> items/adjustments -> installments
-//          -> transactions -> allocations -> refunds
-// Money is Decimal(12,2). All balances are computed/stored server-side.
-// =====================================================================
 
-/// Configurable rate card. Resolution order (most specific wins, then latest effectiveFrom):
-/// semester+department > semester > department > global.
 model FeePolicy {
   id            String        @id @default(uuid())
   name          String
-  invoiceType   InvoiceType   // which invoice this item is billed on
+  invoiceType   InvoiceType   
   itemType      FeeItemType
   calcMethod    FeeCalcMethod @default(FLAT)
-  amount        Decimal       @db.Decimal(12, 2) // flat amount, or per-credit rate
-  isRefundable  Boolean       @default(false)    // e.g. caution deposit
+  amount        Decimal       @db.Decimal(12, 2) 
+  isRefundable  Boolean       @default(false)  
   departmentId  String?
   department    Department?   @relation(fields: [departmentId], references: [id])
   semesterId    String?
@@ -41,15 +34,15 @@ model InstallmentPolicy {
   installmentCount    Int         @default(1)
   advanceType         AdvanceType @default(NONE) // fixed advance = installment #1
   advanceValue        Decimal?    @db.Decimal(12, 2)
-  customPercents      Json?       // e.g. [40,20,20,20]; must sum to 100; overrides advance + equal split
+  customPercents      Json?      
   intervalMonths      Int         @default(1)
-  firstDueDate        DateTime?   // else issueDate + firstDueOffsetDays
+  firstDueDate        DateTime?  
   firstDueOffsetDays  Int         @default(7)
   graceDays           Int         @default(0)
   lateFeeType         LateFeeType @default(NONE)
   lateFeeValue        Decimal     @default(0) @db.Decimal(12, 2)
   allowPartialPayment Boolean     @default(false)
-  restrictOnOverdue   Boolean     @default(true) // overdue blocks enrollment/result access
+  restrictOnOverdue   Boolean     @default(true) 
   isActive            Boolean     @default(true)
   createdById         String?
   createdAt           DateTime    @default(now())
@@ -59,14 +52,13 @@ model InstallmentPolicy {
   @@map("installment_policies")
 }
 
-/// Scholarship / waiver / discount applied automatically to TUITION when a semester invoice is generated.
 model StudentWaiver {
   id          String         @id @default(uuid())
   studentId   String
   student     StudentProfile @relation(fields: [studentId], references: [id])
-  semesterId  String?        // null = every semester while active
+  semesterId  String?       
   semester    Semester?      @relation(fields: [semesterId], references: [id])
-  type        AdjustmentType // WAIVER | SCHOLARSHIP | DISCOUNT
+  type        AdjustmentType 
   name        String
   percent     Decimal?       @db.Decimal(5, 2)
   fixedAmount Decimal?       @db.Decimal(12, 2)
@@ -92,15 +84,15 @@ model FeeInvoice {
   semester       Semester?      @relation(fields: [semesterId], references: [id])
   status         InvoiceStatus  @default(UNPAID)
   subtotal       Decimal        @db.Decimal(12, 2) // sum of items
-  discountTotal  Decimal        @default(0) @db.Decimal(12, 2) // positive number: waivers/scholarships/discounts
-  adjustmentTotal Decimal       @default(0) @db.Decimal(12, 2) // signed: manual adjustments + late fees
-  payableAmount  Decimal        @db.Decimal(12, 2) // subtotal - discountTotal + adjustmentTotal
-  paidAmount     Decimal        @default(0) @db.Decimal(12, 2) // sum of SUCCESS allocations net of refunds
-  refundedAmount Decimal        @default(0) @db.Decimal(12, 2) // lifetime refunds, reporting only
-  billedCredits  Int            @default(0)  // tuition credits billed (supplementary invoices bill the delta)
+  discountTotal  Decimal        @default(0) @db.Decimal(12, 2)
+  adjustmentTotal Decimal       @default(0) @db.Decimal(12, 2) 
+  payableAmount  Decimal        @db.Decimal(12, 2) 
+  paidAmount     Decimal        @default(0) @db.Decimal(12, 2) 
+  refundedAmount Decimal        @default(0) @db.Decimal(12, 2) 
+  billedCredits  Int            @default(0)  
   issueDate      DateTime       @default(now())
   dueDate        DateTime
-  policySnapshot Json           // rates + installment plan used; never recomputed
+  policySnapshot Json        
   cancelledAt    DateTime?
   cancelReason   String?
   createdById    String?
@@ -126,11 +118,11 @@ model InvoiceItem {
   invoice      FeeInvoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   itemType     FeeItemType
   description  String
-  quantity     Decimal     @default(1) @db.Decimal(8, 2)   // credits for per-credit items
-  unitAmount   Decimal     @db.Decimal(12, 2)              // snapshot of the rate
-  amount       Decimal     @db.Decimal(12, 2)              // quantity x unitAmount
+  quantity     Decimal     @default(1) @db.Decimal(8, 2)  
+  unitAmount   Decimal     @db.Decimal(12, 2)             
+  amount       Decimal     @db.Decimal(12, 2)             
   isRefundable Boolean     @default(false)
-  policyId     String?     // informational only, no FK: policies may be edited/deleted later
+  policyId     String?    
   createdAt    DateTime    @default(now())
 
   @@index([invoiceId])
@@ -142,9 +134,9 @@ model InvoiceAdjustment {
   invoiceId     String
   invoice       FeeInvoice     @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   type          AdjustmentType
-  amount        Decimal        @db.Decimal(12, 2) // signed: negative reduces what the student owes
+  amount        Decimal        @db.Decimal(12, 2)
   reason        String
-  installmentId String?        // LATE_FEE only: the installment that triggered it
+  installmentId String?       
   createdById   String?
   createdAt     DateTime       @default(now())
 
@@ -181,12 +173,12 @@ model PaymentTransaction {
   studentId        String
   student          StudentProfile    @relation(fields: [studentId], references: [id])
   gateway          String            @default("BKASH")
-  gatewayPaymentId String            @unique // bKash paymentID, stored at init — the callback lookup key
-  gatewayTrxId     String?           @unique // bKash trxID, only after a verified success
+  gatewayPaymentId String            @unique 
+  gatewayTrxId     String?           @unique
   amount           Decimal           @db.Decimal(12, 2)
   currency         String            @default("BDT")
   status           TransactionStatus @default(INITIATED)
-  excessAmount     Decimal           @default(0) @db.Decimal(12, 2) // captured but not allocatable (overpayment race) -> refund
+  excessAmount     Decimal           @default(0) @db.Decimal(12, 2)
   refundedAmount   Decimal           @default(0) @db.Decimal(12, 2)
   receiptNumber    String?           @unique
   gatewayResponse  Json?
@@ -225,7 +217,7 @@ model Refund {
   transaction      PaymentTransaction @relation(fields: [transactionId], references: [id])
   amount           Decimal            @db.Decimal(12, 2)
   reason           String
-  reverseCharge    Boolean            @default(true) // false = money returned (e.g. caution deposit) without reopening the student's balance
+  reverseCharge    Boolean            @default(true)
   status           RefundStatus       @default(PENDING)
   gatewayRefundTrxId String?          @unique
   gatewayResponse  Json?
@@ -240,10 +232,10 @@ model Refund {
 /// Single row. Admission policy switches live here; amounts live in FeePolicy.
 model SystemSetting {
   id                                String   @id @default(uuid())
-  applicationFeeRequired            Boolean  @default(false) // must pay APPLICATION invoice before submitting the application
-  admissionPaymentRequiredToEnroll  Boolean  @default(true)  // ADMISSION invoice must be PAID before enrolling
-  universityName                    String   @default("University Management System") // printed on the student ID card
-  idCardValidityYears               Int      @default(1)      // how long an ID card stays valid
+  applicationFeeRequired            Boolean  @default(false) 
+  admissionPaymentRequiredToEnroll  Boolean  @default(true) 
+  universityName                    String   @default("University Management System") 
+  idCardValidityYears               Int      @default(1)     
   updatedAt                         DateTime @updatedAt
 
   @@map("system_settings")
@@ -251,9 +243,9 @@ model SystemSetting {
 
 model AuditLog {
   id         String   @id @default(uuid())
-  actorId    String   // User.id of whoever performed the action
-  action     String   // e.g. "RESULT_OVERRIDE", "INVOICE_CANCELLED"
-  targetType String   // e.g. "Result", "FeeInvoice"
+  actorId    String   
+  action     String   
+  targetType String  
   targetId   String
   oldValue   Json?
   newValue   Json?

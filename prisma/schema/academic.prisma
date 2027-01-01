@@ -35,9 +35,9 @@ model Course {
 
 model Semester {
   id               String         @id @default(uuid())
-  name             String         // e.g. "Spring 2027"
+  name             String        
   year             Int
-  term             String         // e.g. "SPRING", "SUMMER", "FALL"
+  term             String         
   status           SemesterStatus @default(UPCOMING)
   enrollmentStart  DateTime?
   enrollmentEnd    DateTime?
@@ -67,7 +67,7 @@ model Section {
   instructor     InstructorProfile @relation(fields: [instructorId], references: [id])
   capacity       Int
   enrolledCount  Int      @default(0)
-  schedule       String?  // e.g. "Sun/Tue 10:00-11:30"
+  schedule       String? 
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

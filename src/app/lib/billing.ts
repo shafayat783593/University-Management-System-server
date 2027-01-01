@@ -14,7 +14,7 @@ export class BillingError extends Error {
 	}
 }
 
-// ---------- minor-unit helpers ----------
+// ----------  helpers ----------
 
 /** Accepts number | string | Prisma.Decimal (anything whose toString is a decimal). */
 export const toMinor = (v: { toString(): string } | number | string): number =>
@@ -94,19 +94,7 @@ const LABELS: Record<string, string> = {
 	OTHER: "Other Fee",
 };
 
-/**
- * One item per distinct itemType found in the policies for this invoice type.
- * PER_CREDIT items bill `credits` units; zero-amount items are skipped.
- *
- * `onlyTuition` is for supplementary invoices (credits added after the first
- * invoice): registration/lab/exam/library are NOT charged a second time.
- *
- * `itemTypes` selects by ITEM type instead of invoice type — used by the ID
- * card invoice, which is billed on the ID_CARD item of the rate card
- * regardless of which invoice type the admin attached the policy to.
- * `excludeItemTypes` keeps an item off a given invoice; the admission
- * invoice excludes ID_CARD so the card is never charged twice.
- */
+
 export const buildInvoiceItems = (
 	policies: IPolicyLike[],
 	params: {

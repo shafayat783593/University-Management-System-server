@@ -6,10 +6,6 @@ import { redisClient } from "./app/lib/redis.js";
 import { seedTesterAdmin } from "./app/utils/seeds.js";
 
 
-
-
-
-
 const PORT = config.port;
 
 const main = async () => {
@@ -34,3 +30,4 @@ const main = async () => {
 };
 
 main();
+export default app;

@@ -6,11 +6,11 @@ import { advisoryLock, type Db } from "./invoiceCore.js";
 import { transporter } from "./nodmailer.js";
 import { prisma } from "./prisma.js";
 
-/**
- * Next student ID for a department: <DEPT>-<yy>-<0001>. The advisory lock
- * serialises concurrent confirmations so two students can never be handed
- * the same sequence number (the unique column is the second line of defence).
- */
+
+//  Next student ID for a department: <DEPT>-<yy>-<0001>. The advisory lock
+//   serialises concurrent confirmations so two students can never be handed
+//   the same sequence number (the unique column is the second line of defence).
+ 
 const nextStudentIdCode = async (db: Db, departmentId: string): Promise<string> => {
 	const dept = await db.department.findUniqueOrThrow({ where: { id: departmentId } });
 	const yy = String(new Date().getFullYear()).slice(-2);

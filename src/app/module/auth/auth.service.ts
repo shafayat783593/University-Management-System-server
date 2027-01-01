@@ -77,7 +77,11 @@ const assertUserIsUsable = (user: {
 const registerStudent = async (payload: IRegisterStudentPayload) => {
 	const email = payload.email.trim().toLowerCase();
 
-	const existingUser = await prisma.user.findUnique({ where: { email } });
+	const existingUser = await prisma.user.findUnique({
+		where: {
+			email
+		}
+	});
 	if (existingUser) {
 		throw new AppError(
 			httpStatus.CONFLICT,
